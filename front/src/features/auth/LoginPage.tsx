@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError } from "../../shared/api/client";
-import { useAuth } from "../../shared/auth/AuthContext";
+import { useAuth } from "../../shared/auth/useAuth";
 
 export const LoginPage = () => {
   const [username, setUsername] = useState("");
