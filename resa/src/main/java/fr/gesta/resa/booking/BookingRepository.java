@@ -42,4 +42,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             ORDER BY r.name
             """)
     List<BookingStats> countByRoom(@Param("state") BookingState state);
+
+    @Query("""
+            SELECT b FROM Booking b WHERE
+            b.room.id = :roomId AND b.period.start < :to AND :from < b.period.end AND b.state = :state
+            ORDER BY b.period.start
+            """)
+    @EntityGraph(attributePaths = "room")
+    List<Booking> findByRoomInRange(@Param("roomId") Long roomId,
+                                    @Param("from") Instant from,
+                                    @Param("to") Instant to,
+                                    @Param("state") BookingState state);
 }

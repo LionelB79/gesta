@@ -1,0 +1,1184 @@
+{
+  "info": {
+    "_postman_id": "4e23505b-5c0c-4adf-8d7c-c213f6b93722",
+    "name": "Gesta - TNR",
+    "description": "Tests de non-régression de l'API Gesta. À jouer en entier avec le Runner, dans l'ordre. Variable baseUrl : http://localhost:8080 en local, l'URL Render pour la production.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Envoie le jeton CSRF sur toute requête qui modifie (POST, PUT, PATCH, DELETE).",
+          "if (pm.request.method !== \"GET\") {",
+          "    pm.request.headers.upsert({ key: \"X-XSRF-TOKEN\", value: pm.collectionVariables.get(\"xsrf\") || \"\" });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Garde toujours la dernière valeur du cookie XSRF-TOKEN.",
+          "if (pm.cookies.has(\"XSRF-TOKEN\")) {",
+          "    pm.collectionVariables.set(\"xsrf\", pm.cookies.get(\"XSRF-TOKEN\"));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "username",
+      "value": "demo"
+    },
+    {
+      "key": "password",
+      "value": "demo2026!"
+    },
+    {
+      "key": "xsrf",
+      "value": ""
+    },
+    {
+      "key": "demoRoomId",
+      "value": ""
+    },
+    {
+      "key": "marsRoomId",
+      "value": ""
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    },
+    {
+      "key": "weekStart",
+      "value": ""
+    },
+    {
+      "key": "weekEnd",
+      "value": ""
+    },
+    {
+      "key": "mondayStart",
+      "value": ""
+    },
+    {
+      "key": "mondayEnd",
+      "value": ""
+    },
+    {
+      "key": "saturdayStart",
+      "value": ""
+    },
+    {
+      "key": "saturdayEnd",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - Sécurité (anonyme)",
+      "description": "Requêtes sans cookie : elles vérifient ce qu'un visiteur non connecté peut faire.",
+      "item": [
+        {
+          "name": "API sans session → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"code UNAUTHENTICATED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHENTICATED\"));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Front public → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"page HTML\", () => pm.expect(pm.response.text()).to.include(\"<div id=\\\"root\\\">\"));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Repli SPA sur une route front → index.html",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"page HTML\", () => pm.expect(pm.response.text()).to.include(\"<div id=\\\"root\\\">\"));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Santé → UP",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "Mauvais mot de passe → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo\",\n  \"password\": \"mauvais\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"code INVALID_CREDENTIALS\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_CREDENTIALS\"));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 - Connexion",
+      "description": "",
+      "item": [
+        {
+          "name": "Connexion démo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Un lundi tiré au hasard entre 2031 et 2040 : chaque exécution a sa propre semaine,",
+                  "// donc aucune collision avec une exécution précédente interrompue.",
+                  "// Les créneaux sont en UTC à 12:00-13:00 : 13 h ou 14 h à Paris selon la saison,",
+                  "// toujours dans les horaires d'ouverture.",
+                  "const firstMonday = Date.UTC(2031, 0, 6); // lundi 6 janvier 2031",
+                  "const week = Math.floor(Math.random() * 500);",
+                  "const monday = new Date(firstMonday + week * 7 * 24 * 3600 * 1000);",
+                  "const day = (offsetDays, hour) =>",
+                  "    new Date(monday.getTime() + offsetDays * 24 * 3600 * 1000 + hour * 3600 * 1000).toISOString().replace(\".000Z\", \"Z\");",
+                  "",
+                  "pm.collectionVariables.set(\"weekStart\", day(0, 0));     // lundi 00:00Z",
+                  "pm.collectionVariables.set(\"weekEnd\", day(5, 0));       // samedi 00:00Z",
+                  "pm.collectionVariables.set(\"mondayStart\", day(0, 12));",
+                  "pm.collectionVariables.set(\"mondayEnd\", day(0, 13));",
+                  "pm.collectionVariables.set(\"saturdayStart\", day(5, 12));",
+                  "pm.collectionVariables.set(\"saturdayEnd\", day(5, 13));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 2xx\", () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Utilisateur courant",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"connecté en {{username}}\", () => pm.expect(pm.response.json().username).to.eql(pm.collectionVariables.get(\"username\")));",
+                  "pm.test(\"jeton CSRF reçu\", () => pm.expect(pm.collectionVariables.get(\"xsrf\")).to.not.be.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Salles",
+      "description": "",
+      "item": [
+        {
+          "name": "Liste des salles actives",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "const rooms = pm.response.json();",
+                  "const demo = rooms.find(r => r.name === \"demo\");",
+                  "const mars = rooms.find(r => r.name === \"mars\");",
+                  "pm.test(\"salles demo et mars présentes\", () => { pm.expect(demo).to.exist; pm.expect(mars).to.exist; });",
+                  "pm.test(\"triées par nom\", () => pm.expect(rooms.map(r => r.name)).to.eql([...rooms.map(r => r.name)].sort()));",
+                  "pm.collectionVariables.set(\"demoRoomId\", demo.id);",
+                  "pm.collectionVariables.set(\"marsRoomId\", mars.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Création de réservation",
+      "description": "",
+      "item": [
+        {
+          "name": "Créer un lundi → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": {{demoRoomId}},\n  \"start\": \"{{mondayStart}}\",\n  \"end\": \"{{mondayEnd}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 201\", () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"confirmée\", () => pm.expect(b.state).to.eql(\"CONFIRMED\"));",
+                  "pm.test(\"salle demo\", () => pm.expect(b.roomName).to.eql(\"demo\"));",
+                  "pm.test(\"auteur\", () => pm.expect(b.user).to.eql(pm.collectionVariables.get(\"username\")));",
+                  "pm.collectionVariables.set(\"bookingId\", b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Même créneau → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": {{demoRoomId}},\n  \"start\": \"{{mondayStart}}\",\n  \"end\": \"{{mondayEnd}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"code OVERLAP_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"OVERLAP_ERROR\"));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Samedi → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": {{demoRoomId}},\n  \"start\": \"{{saturdayStart}}\",\n  \"end\": \"{{saturdayEnd}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code OUTSIDE_OPENING_HOURS\", () => pm.expect(pm.response.json().code).to.eql(\"OUTSIDE_OPENING_HOURS\"));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fin avant début → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": {{demoRoomId}},\n  \"start\": \"{{mondayEnd}}\",\n  \"end\": \"{{mondayStart}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code TIMING_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"TIMING_ERROR\"));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salle inexistante → 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 999999,\n  \"start\": \"{{mondayStart}}\",\n  \"end\": \"{{mondayEnd}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"code ROOM_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"ROOM_NOT_FOUND\"));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Corps invalide (sans salle) → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"start\": \"{{mondayStart}}\",\n  \"end\": \"{{mondayEnd}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Planning d'une salle",
+      "description": "",
+      "item": [
+        {
+          "name": "Semaine, salle demo → la réservation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{demoRoomId}}/bookings?from={{weekStart}}&to={{weekEnd}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{demoRoomId}}",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{weekStart}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{weekEnd}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "const ids = pm.response.json().map(b => b.id);",
+                  "pm.test(\"contient la réservation créée\", () => pm.expect(ids).to.include(pm.collectionVariables.get(\"bookingId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Semaine, salle mars → vide",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{marsRoomId}}/bookings?from={{weekStart}}&to={{weekEnd}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{marsRoomId}}",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{weekStart}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{weekEnd}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"liste vide\", () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plage inversée → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{demoRoomId}}/bookings?from={{weekEnd}}&to={{weekStart}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{demoRoomId}}",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{weekEnd}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{weekStart}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code TIMING_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"TIMING_ERROR\"));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salle inexistante → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/999999/bookings?from={{weekStart}}&to={{weekEnd}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "999999",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{weekStart}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{weekEnd}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"code ROOM_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"ROOM_NOT_FOUND\"));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans from → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{demoRoomId}}/bookings?to={{weekEnd}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{demoRoomId}}",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "to",
+                  "value": "{{weekEnd}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Liste et statistiques",
+      "description": "",
+      "item": [
+        {
+          "name": "Liste paginée filtrée",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings?roomId={{demoRoomId}}&state=CONFIRMED&start={{weekStart}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "roomId",
+                  "value": "{{demoRoomId}}"
+                },
+                {
+                  "key": "state",
+                  "value": "CONFIRMED"
+                },
+                {
+                  "key": "start",
+                  "value": "{{weekStart}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"page avec content\", () => pm.expect(pm.response.json().content).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tri inconnu → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings?sort=inconnu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "inconnu"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code INVALID_SORT\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_SORT\"));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Statistiques par salle",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "stats"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"une ligne par salle\", () => pm.expect(pm.response.json().map(s => s.roomName)).to.include.members([\"demo\", \"mars\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Route d'API inconnue → 404 JSON",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/inconnu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "inconnu"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Annulation (nettoyage)",
+      "description": "Annule la réservation créée : la contrainte d'exclusion ne porte que sur les confirmées, le créneau est libéré.",
+      "item": [
+        {
+          "name": "Annuler → 200",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/{{bookingId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}",
+                "cancel"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"annulée\", () => pm.expect(pm.response.json().state).to.eql(\"CANCELED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Annuler deux fois → 409",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/{{bookingId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}",
+                "cancel"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"code ALREADY_CANCELED\", () => pm.expect(pm.response.json().code).to.eql(\"ALREADY_CANCELED\"));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Planning → la réservation a disparu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{demoRoomId}}/bookings?from={{weekStart}}&to={{weekEnd}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{demoRoomId}}",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{weekStart}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{weekEnd}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", () => pm.response.to.have.status(200));",
+                  "const ids = pm.response.json().map(b => b.id);",
+                  "pm.test(\"réservation absente\", () => pm.expect(ids).to.not.include(pm.collectionVariables.get(\"bookingId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Réservation inexistante → 404",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/999999/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "999999",
+                "cancel"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"code BOOKING_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"BOOKING_NOT_FOUND\"));",
+                  "pm.test(\"format ErrorResponse\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e).to.have.all.keys(\"timestamp\", \"status\", \"code\", \"message\", \"path\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

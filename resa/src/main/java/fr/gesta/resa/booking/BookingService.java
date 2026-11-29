@@ -8,6 +8,7 @@ import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+
+import static fr.gesta.resa.booking.BookingState.CONFIRMED;
 
 @Service
 public class BookingService {
@@ -22,6 +26,8 @@ public class BookingService {
     // SQLState PostgreSQL d'une violation de contrainte d'exclusion.
     // bookings n'en a qu'une : excl_bookings_overlap (resa/002-threadsbookings.yaml)
     private static final String EXCLUSION_VIOLATION = "23P01";
+    private static final Set<String> SORTABLE = Set.of("period.start", "room.name", "state", "id");
+
 
     private final BookingRepository bookingRepository;
     private final RoomRepository roomRepository;
@@ -41,7 +47,7 @@ public class BookingService {
         }
         OpeningHours.check(period.start(), period.end());
 
-        if (bookingRepository.hasOverlap(roomId, period.start(), period.end(), BookingState.CONFIRMED)) {
+        if (bookingRepository.hasOverlap(roomId, period.start(), period.end(), CONFIRMED)) {
             throw new BookingOverlapException();
         }
         Booking booking = new Booking(room, user, period);
@@ -62,12 +68,30 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public Page<BookingResponse> list(Long roomId, Pageable pageable, BookingState state, Instant start) {
+        for (Sort.Order order : pageable.getSort()) {
+            if (!SORTABLE.contains(order.getProperty())) {
+                throw new InvalidSortException();
+            }
+        }
 
         Page<Booking> bookings = bookingRepository.findFilteredBookings(roomId, start, state, pageable);
 
         return bookings.map(this::toResponse);
     }
 
+    @Transactional(readOnly = true)
+    public List<BookingResponse> listByRoomInRange(Long roomId, Instant from, Instant to) {
+
+        BookingPeriod period = new BookingPeriod(from, to);
+
+        if (!roomRepository.existsById(roomId)) {
+            throw new RoomNotFoundException();
+        }
+
+        List<Booking> bookings = bookingRepository.findByRoomInRange(roomId, period.start(), period.end(), CONFIRMED);
+
+        return bookings.stream().map(this::toResponse).toList();
+    }
 
     private BookingResponse toResponse(Booking booking) {
         return new BookingResponse(
@@ -81,7 +105,7 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<BookingStats> countBookings() {
-        return bookingRepository.countByRoom(BookingState.CONFIRMED);
+        return bookingRepository.countByRoom(CONFIRMED);
     }
 
     @Transactional

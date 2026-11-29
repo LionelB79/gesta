@@ -34,6 +34,10 @@ public class BookingController {
         return bookingService.list(roomId, pageable, state, start);
     }
 
+    @GetMapping("/rooms/{roomId}/bookings")
+    public List<BookingResponse> findBookingsByRoomInRange(@PathVariable Long roomId, @RequestParam Instant from, @RequestParam Instant to) {
+        return bookingService.listByRoomInRange(roomId, from, to);
+    }
 
     @GetMapping("/bookings/stats")
     public List<BookingStats> countBookings() {

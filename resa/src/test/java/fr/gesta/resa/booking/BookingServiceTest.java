@@ -10,10 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.*;
 
 import java.sql.SQLException;
 import java.time.Instant;
@@ -50,7 +47,7 @@ public class BookingServiceTest {
         when(roomRepository.findById(roomId)).thenReturn(Optional.of(room));
         when(bookingRepository.hasOverlap(roomId, start, end, BookingState.CONFIRMED)).thenReturn(false);
 
-        BookingResponse result = bookingService.create(roomId, "username",new BookingPeriod(start, end));
+        BookingResponse result = bookingService.create(roomId, "username", new BookingPeriod(start, end));
 
         assertEquals("username", result.user());
         assertEquals(start, result.startAt());
@@ -103,7 +100,7 @@ public class BookingServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
 
         Booking booking1 = new Booking(room, "username", new BookingPeriod(start, end));
-        Booking booking2 = new Booking(room, "username",  new BookingPeriod(start, end));
+        Booking booking2 = new Booking(room, "username", new BookingPeriod(start, end));
 
         PageImpl<Booking> bookings = new PageImpl<>(List.of(booking1, booking2), PageRequest.of(0, 2), 5);
 
@@ -156,7 +153,7 @@ public class BookingServiceTest {
         Room room = new Room();
         room.setName("room1");
 
-        Booking booking = new Booking(room, "username",new BookingPeriod(start, end));
+        Booking booking = new Booking(room, "username", new BookingPeriod(start, end));
 
 
         when(bookingRepository.findById(booking.getId())).thenReturn(Optional.empty());
@@ -175,7 +172,7 @@ public class BookingServiceTest {
         Room room = new Room();
         room.setName("room1");
 
-        Booking booking = new Booking(room, "username",new BookingPeriod(start, end));
+        Booking booking = new Booking(room, "username", new BookingPeriod(start, end));
 
 
         when(bookingRepository.findById(booking.getId())).thenReturn(Optional.of(booking));
@@ -205,6 +202,7 @@ public class BookingServiceTest {
 
         assertEquals(BookingState.CANCELED, booking.getState());
     }
+
     @Test
     void listWithoutRoomIdStillAppliesOtherFiltersTest() {
         Pageable pageable = PageRequest.of(0, 10);
@@ -278,6 +276,34 @@ public class BookingServiceTest {
                 .hasFieldOrPropertyWithValue("code", OUTSIDE_OPENING_HOURS);
 
         verifyNoInteractions(bookingRepository);
+    }
+
+    @Test
+    void listRejectsUnknownSortTest() {
+        Long roomId = 1L;
+        BookingState state = BookingState.CONFIRMED;
+        Instant start = paris(11, 24, 10, 0);
+        Pageable pageable = PageRequest.of(0, 10, Sort.by("inconnu"));
+
+        assertThatThrownBy(() -> bookingService.list(roomId, pageable, state, start))
+                .isInstanceOf(InvalidSortException.class)
+                .hasFieldOrPropertyWithValue("code", INVALID_SORT);
+
+        verifyNoInteractions(bookingRepository);
+    }
+
+    @Test
+    void listAcceptsAllowedSortTest() {
+        Long roomId = 1L;
+        BookingState state = BookingState.CONFIRMED;
+        Instant start = paris(11, 24, 10, 0);
+        Pageable pageable = PageRequest.of(0, 10, Sort.by("period.start"));
+
+        when(bookingRepository.findFilteredBookings(roomId, start, state, pageable)).thenReturn(Page.empty());
+
+        Page<BookingResponse> result = bookingService.list(roomId, pageable, state, start);
+
+        verify(bookingRepository).findFilteredBookings(roomId, start, state, pageable);
     }
 
 }

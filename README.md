@@ -171,8 +171,9 @@ docker compose --profile app up --build
 # 1. Infrastructure (PostgreSQL, MinIO, pgAdmin)
 docker compose up -d
 
-# 2. Back-end (depuis la racine)
-./mvnw spring-boot:run -pl gesta -am
+# 2. Back-end : lancer GestaApplication depuis l'IDE, ou en ligne de commande :
+./mvnw install -DskipTests -Dskip.installnodenpm -Dskip.npm
+./mvnw spring-boot:run -pl gesta
 
 # 3. Front-end (dans un second terminal)
 cd front
