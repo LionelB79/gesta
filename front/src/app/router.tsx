@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ProtectedRoute } from "../shared/auth/ProtectedRoute";
 import { BookingsPage } from "../features/bookings/BookingsPage";
 import { LoginPage } from "../features/auth/LoginPage";
+import { PlanningPage } from "../features/bookings/PlanningPage";
 
 export const App = () => {
   return (
@@ -16,7 +17,15 @@ export const App = () => {
             </ProtectedRoute>
           }
         />
-        <Route path="/" element={<Navigate to="/bookings" replace />} />
+        <Route path="/" element={<Navigate to="/planning" replace />} />
+        <Route
+          path="/planning"
+          element={
+            <ProtectedRoute>
+              <PlanningPage />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );

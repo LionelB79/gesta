@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import type { BookingResponse, Page, RoomResponse } from "./types";
 import { ApiError } from "../../shared/api/client";
 import { cancelBooking, createBooking, getBookings, getRooms } from "./api";
-import { useAuth } from "../../shared/auth/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../shared/auth/useAuth";
 
 export const BookingsPage = () => {
   const [error, setError] = useState("");
