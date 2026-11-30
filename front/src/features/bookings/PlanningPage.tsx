@@ -6,10 +6,10 @@ import { ApiError } from "../../shared/api/client";
 import {
   bookingPosition,
   CLOSING_HOUR,
-  HOUR_HEIGHT_PX,
   OPENING_HOUR,
   WORKING_DAYS,
 } from "./planning";
+import styles from "./PlanningPage.module.css";
 
 export const PlanningPage = () => {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
@@ -83,71 +83,84 @@ export const PlanningPage = () => {
   }, [roomId, weekStart]);
 
   return (
-    <>
-      {error && <p>{error}</p>}
-      <label htmlFor="room">Salle :</label>
-      <select
-        id="room"
-        value={roomId ?? ""}
-        onChange={(e) => setRoomId(Number(e.target.value))}
-      >
-        {rooms.map((room) => (
-          <option key={room.id} value={room.id}>
-            {room.name} ({room.capacity} places)
-          </option>
-        ))}
-      </select>
-      <div>
-        <button onClick={() => setWeekStart(addDays(weekStart, -7))}>
-          ← Semaine précédente
-        </button>
+    <div className={styles.page}>
+      {error && <p className={styles.error}>{error}</p>}
+      <div className={styles.toolbar}>
+        <div className={styles.room}>
+          <label htmlFor="room">Salle :</label>
+          <select
+            id="room"
+            value={roomId ?? ""}
+            onChange={(e) => setRoomId(Number(e.target.value))}
+          >
+            {rooms.map((room) => (
+              <option key={room.id} value={room.id}>
+                {room.name} ({room.capacity} places)
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <button onClick={() => setWeekStart(startOfWeek(new Date()))}>
-          Aujourd'hui
-        </button>
-        <button onClick={() => setWeekStart(addDays(weekStart, 7))}>
-          Semaine suivante →
-        </button>
+        <div className={styles.nav}>
+          <button
+            className={styles.arrow}
+            onClick={() => setWeekStart(addDays(weekStart, -7))}
+            aria-label="Semaine précédente"
+          >
+            ‹
+          </button>
+          <button onClick={() => setWeekStart(startOfWeek(new Date()))}>
+            Aujourd'hui
+          </button>
+          <button
+            className={styles.arrow}
+            onClick={() => setWeekStart(addDays(weekStart, 7))}
+            aria-label="Semaine suivante"
+          >
+            ›
+          </button>
+          <span className={styles.weekTitle}>
+            Semaine du {formatDay(days[0])} au{" "}
+            {formatDay(days[days.length - 1])}
+          </span>
+        </div>
       </div>
-      <span>
-        Semaine du {formatDay(days[0])} au {formatDay(days[days.length - 1])}
-      </span>
       <div
+        className={styles.grid}
         style={{
-          display: "grid",
           gridTemplateColumns: `60px repeat(${WORKING_DAYS}, 1fr)`,
         }}
       >
-        <div />
+        <div className={styles.corner} />
         {days.map((day) => (
-          <div key={day.toISOString()}>{formatDay(day)}</div>
+          <div key={day.toISOString()} className={styles.dayHeader}>
+            {formatDay(day)}
+          </div>
         ))}
         {hours.map((hour, hourIndex) => (
           <Fragment key={hour}>
-            <div style={{ gridRow: hourIndex + 2, gridColumn: 1 }}>
+            <div
+              className={styles.hourLabel}
+              style={{ gridRow: hourIndex + 2, gridColumn: 1 }}
+            >
               {hour} h
             </div>
             {days.map((day, dayIndex) => (
               <div
                 key={day.toISOString()}
-                style={{
-                  gridRow: hourIndex + 2,
-                  gridColumn: dayIndex + 2,
-                  height: HOUR_HEIGHT_PX,
-                  border: "1px solid #ddd",
-                  boxSizing: "border-box"
-                }}
+                className={styles.cell}
+                style={{ gridRow: hourIndex + 2, gridColumn: dayIndex + 2 }}
               />
             ))}
           </Fragment>
         ))}
         {days.map((day, index) => (
           <div
+            className={styles.dayLayer}
             key={day.toISOString()}
             style={{
               gridColumn: index + 2,
               gridRow: `2 / span ${hours.length}`,
-              position: "relative",
             }}
           >
             {bookings
@@ -156,14 +169,11 @@ export const PlanningPage = () => {
                 const { top, height } = bookingPosition(booking);
                 return (
                   <div
+                    className={styles.booking}
                     key={booking.id}
                     style={{
-                      position: "absolute",
                       top,
                       height,
-                      left: 0,
-                      right: 0,
-                      background: "#59a1db",
                     }}
                   >
                     {formatTime(new Date(booking.startAt))} -{" "}
@@ -174,6 +184,6 @@ export const PlanningPage = () => {
           </div>
         ))}
       </div>
-    </>
+    </div>
   );
 };

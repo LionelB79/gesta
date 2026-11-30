@@ -1,111 +1,193 @@
+/* ==========================================================================
+   Gesta — styles globaux
+   Thème clair par défaut. Thème sombre :
+   - automatiquement si le système est en mode sombre ;
+   - ou forcé avec <html data-theme="dark"> (futur bouton de thème),
+     et <html data-theme="light"> force le clair.
+   ========================================================================== */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --color-bg: #f4f6f8;
+  --color-surface: #ffffff;
+  --color-text: #1f2933;
+  --color-text-muted: #6b7785;
+  --color-border: #e3e7eb;
+  --color-border-strong: #cfd6dd;
+  --color-hover: #eef2f6;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --color-primary: #2563eb;
+  --color-primary-soft: #dbe6fd;
+  --color-primary-text: #ffffff;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --color-booking-bg: #dbe6fd;
+  --color-booking-border: #2563eb;
+  --color-booking-text: #1e3a8a;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --color-mine-bg: #d7f2e3;
+  --color-mine-border: #16a34a;
+  --color-mine-text: #14532d;
+
+  --color-danger: #dc2626;
+  --color-danger-soft: #fde2e2;
+
+  --radius: 8px;
+  --shadow: 0 1px 3px rgb(15 23 42 / 0.08), 0 1px 2px rgb(15 23 42 / 0.04);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  color-scheme: light;
+}
+
+/* Thème sombre, valeurs partagées par les deux règles ci-dessous */
+:root[data-theme="dark"] {
+  --color-bg: #111418;
+  --color-surface: #1a1e24;
+  --color-text: #e6e9ed;
+  --color-text-muted: #98a2ad;
+  --color-border: #2a3038;
+  --color-border-strong: #3a424c;
+  --color-hover: #232a32;
+
+  --color-primary: #60a5fa;
+  --color-primary-soft: #1e3a5f;
+  --color-primary-text: #0b1220;
+
+  --color-booking-bg: #1e3a5f;
+  --color-booking-border: #60a5fa;
+  --color-booking-text: #dbeafe;
+
+  --color-mine-bg: #163d2a;
+  --color-mine-border: #4ade80;
+  --color-mine-text: #dcfce7;
+
+  --color-danger: #f87171;
+  --color-danger-soft: #3f1d1d;
+
+  --shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+
+  color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+  :root:not([data-theme="light"]) {
+    --color-bg: #111418;
+    --color-surface: #1a1e24;
+    --color-text: #e6e9ed;
+    --color-text-muted: #98a2ad;
+    --color-border: #2a3038;
+    --color-border-strong: #3a424c;
+    --color-hover: #232a32;
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+    --color-primary: #60a5fa;
+    --color-primary-soft: #1e3a5f;
+    --color-primary-text: #0b1220;
+
+    --color-booking-bg: #1e3a5f;
+    --color-booking-border: #60a5fa;
+    --color-booking-text: #dbeafe;
+
+    --color-mine-bg: #163d2a;
+    --color-mine-border: #4ade80;
+    --color-mine-text: #dcfce7;
+
+    --color-danger: #f87171;
+    --color-danger-soft: #3f1d1d;
+
+    --shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+
+    color-scheme: dark;
   }
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+/* --- Base -------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
+body {
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font);
   font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 16px;
+  line-height: 1.2;
+}
+
+/* --- Formulaires et boutons, pour toutes les pages ---------------------- */
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 6px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+button:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button[type="submit"] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+button[type="submit"]:hover:not(:disabled) {
+  background: var(--color-primary);
+  filter: brightness(1.08);
+}
+
+input,
+select {
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+label {
+  color: var(--color-text-muted);
+  font-size: 0.9em;
 }

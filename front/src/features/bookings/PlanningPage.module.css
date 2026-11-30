@@ -1,0 +1,163 @@
+/* ==========================================================================
+   Planning de la semaine
+   Les valeurs calculées (top, height, gridRow, gridColumn) restent en style
+   en ligne dans le JSX ; tout le reste est ici.
+   La hauteur d'une heure (48 px) doit rester égale à HOUR_HEIGHT_PX.
+   ========================================================================== */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+/* --- Barre d'outils ------------------------------------------------------ */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.room {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.arrow {
+  width: 36px;
+  padding: 6px 0;
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+.weekTitle {
+  margin-left: 8px;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+
+/* --- Grille -------------------------------------------------------------- */
+
+.grid {
+  display: grid;
+  /* grid-template-columns reste dans le JSX : il dépend de WORKING_DAYS */
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.corner {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dayHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 0 8px;
+  border-bottom: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+}
+
+.dayName {
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.dayNumber {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 1.35em;
+}
+
+/* à ajouter en plus de .dayNumber pour le jour courant */
+.today {
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+
+.hourLabel {
+  padding: 4px 8px 0 0;
+  text-align: right;
+  font-size: 0.75em;
+  color: var(--color-text-muted);
+}
+
+.cell {
+  height: 48px; /* = HOUR_HEIGHT_PX */
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+}
+
+/* --- Calques et réservations -------------------------------------------- */
+
+.dayLayer {
+  position: relative;
+  /* laisse passer les clics vers les cases (étape 9.4) */
+  pointer-events: none;
+}
+
+.booking {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  overflow: hidden;
+  padding: 3px 6px;
+  border-left: 4px solid var(--color-booking-border);
+  border-radius: 6px;
+  background: var(--color-booking-bg);
+  color: var(--color-booking-text);
+  font-size: 0.8em;
+  line-height: 1.25;
+  /* les blocs, eux, restent cliquables */
+  pointer-events: auto;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.booking:hover {
+  filter: brightness(0.96);
+}
+
+/* à ajouter en plus de .booking pour les réservations de l'utilisateur */
+.mine {
+  border-left-color: var(--color-mine-border);
+  background: var(--color-mine-bg);
+  color: var(--color-mine-text);
+}
+
+.bookingTime {
+  font-weight: 600;
+}
+
+.bookingUser {
+  opacity: 0.85;
+}
