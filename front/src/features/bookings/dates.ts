@@ -19,3 +19,10 @@ export function formatDay(date: Date): string {
     month: "short",
   });
 }
+
+export function formatTime(date: Date): string {
+  return date.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
